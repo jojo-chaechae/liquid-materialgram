@@ -18,10 +18,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #endif // TDESKTOP_ALLOW_CLOSED_ALPHA
 
 // used in Updater.cpp and Setup.iss for Windows
-constexpr auto AppId = "{6354A46F-7CE5-4CF7-A9FA-9A3542AD9A6B}"_cs;
+constexpr auto AppId = "{8AA06DC2-E0D4-4C5F-9037-FEC3310627D4}"_cs;
 constexpr auto AppNameOld = "Telegram Win (Unofficial)"_cs;
-constexpr auto AppName = "materialgram"_cs;
-constexpr auto AppFile = "materialgram"_cs;
+constexpr auto AppName = "liquid-materialgram"_cs;
+constexpr auto AppFile = "liquid-materialgram"_cs;
 constexpr auto AppVersion = 501000023;
 constexpr auto AppVersionStr = "7.3.1.1";
 constexpr auto AppBetaVersion = false;

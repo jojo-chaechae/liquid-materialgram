@@ -1,0 +1,22 @@
+[Desktop Entry]
+Name=liquid-materialgram
+Comment=materialgram fork with liquid glass and window transparency
+TryExec=liquid-materialgram
+Exec=liquid-materialgram -- %U
+Icon=io.github.jojo_chaechae.liquid_materialgram
+Terminal=false
+StartupWMClass=liquid-materialgram
+Type=Application
+Categories=Chat;Network;InstantMessaging;Qt;
+MimeType=x-scheme-handler/tg;x-scheme-handler/tonsite;x-scheme-handler/ton;
+Keywords=tg;chat;im;messaging;messenger;sms;tdesktop;telegram;materialgram;liquid-materialgram
+Actions=quit;
+DBusActivatable=true
+SingleMainWindow=true
+X-GNOME-UsesNotifications=true
+X-GNOME-SingleWindow=true
+
+[Desktop Action quit]
+Exec=liquid-materialgram -quit
+Name=Quit liquid-materialgram
+Icon=application-exit

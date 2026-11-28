@@ -60,11 +60,11 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName", "kukuruzka"
-            VALUE "FileDescription", "materialgram"
+            VALUE "CompanyName", "jojo-chaechae"
+            VALUE "FileDescription", "liquid-materialgram"
             VALUE "FileVersion", "7.3.1.1"
-            VALUE "LegalCopyright", "github.com/kukuruzka165/materialgram"
-            VALUE "ProductName", "materialgram"
+            VALUE "LegalCopyright", "github.com/jojo-chaechae/liquid-materialgram"
+            VALUE "ProductName", "liquid-materialgram"
             VALUE "ProductVersion", "7.3.1.1"
         END
     END

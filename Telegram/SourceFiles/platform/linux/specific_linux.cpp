@@ -235,7 +235,7 @@ bool GenerateDesktopFile(
 	DEBUG_LOG(("App Info: placing .desktop file to %1").arg(targetPath));
 	if (!QDir(targetPath).exists()) QDir().mkpath(targetPath);
 
-	const auto sourceFile = u":/misc/io.github.kukuruzka165.materialgram.desktop"_q;
+	const auto sourceFile = u":/misc/io.github.jojo_chaechae.liquid_materialgram.desktop"_q;
 	const auto targetFile = targetPath
 		+ QGuiApplication::desktopFileName()
 		+ u".desktop"_q;
@@ -352,7 +352,7 @@ bool GenerateDesktopFile(
 
 	if (!Core::UpdaterDisabled()) {
 		DEBUG_LOG(("App Info: removing old .desktop files"));
-		QFile::remove(u"%1materialgram.desktop"_q.arg(targetPath));
+		QFile::remove(u"%1liquid-materialgram.desktop"_q.arg(targetPath));
 
 		const auto appimagePath = u"file://%1%2"_q.arg(
 			cExeDir(),
@@ -373,7 +373,7 @@ bool GenerateDesktopFile(
 		hashMd5Hex(d.constData(), d.size(), md5Hash);
 
 		if (!Core::Launcher::Instance().customWorkingDir()) {
-			QFile::remove(u"%1io.github.kukuruzka165.materialgram._%2.desktop"_q.arg(
+			QFile::remove(u"%1io.github.jojo_chaechae.liquid_materialgram._%2.desktop"_q.arg(
 				targetPath,
 				md5Hash));
 
@@ -382,7 +382,7 @@ bool GenerateDesktopFile(
 			hashMd5Hex(exePath.constData(), exePath.size(), md5Hash);
 		}
 
-		QFile::remove(u"%1io.github.kukuruzka165.materialgram.%2.desktop"_q.arg(
+		QFile::remove(u"%1io.github.jojo_chaechae.liquid_materialgram.%2.desktop"_q.arg(
 			targetPath,
 			md5Hash));
 	}
@@ -441,7 +441,7 @@ bool GenerateServiceFile(bool silent = false) {
 		const auto d = QFile::encodeName(QDir(cWorkingDir()).absolutePath());
 		hashMd5Hex(d.constData(), d.size(), md5Hash);
 
-		QFile::remove(u"%1io.github.kukuruzka165.materialgram._%2.service"_q.arg(
+		QFile::remove(u"%1io.github.jojo_chaechae.liquid_materialgram._%2.service"_q.arg(
 			targetPath,
 			md5Hash));
 	}
@@ -491,7 +491,7 @@ void InstallLauncher() {
 
 	const auto icon = appIcons + ApplicationIconName() + u".png"_q;
 	QFile::remove(icon);
-	QFile::remove(icons + u"materialgram.png"_q);
+	QFile::remove(icons + u"liquid-materialgram.png"_q);
 	if (QFile::copy(u":/gui/art/logo_256.png"_q, icon)) {
 		DEBUG_LOG(("App Info: Icon copied to '%1'").arg(icon));
 	}
@@ -766,11 +766,11 @@ void start() {
 		}
 
 		if (!Core::UpdaterDisabled()) {
-			return u"io.github.kukuruzka165.materialgram._%1"_q.arg(
+			return u"io.github.jojo_chaechae.liquid_materialgram._%1"_q.arg(
 				Core::Launcher::Instance().instanceHash().constData());
 		}
 
-		return u"io.github.kukuruzka165.materialgram"_q;
+		return u"io.github.jojo_chaechae.liquid_materialgram"_q;
 	}());
 
 	LOG(("App ID: %1").arg(QGuiApplication::desktopFileName()));

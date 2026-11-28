@@ -405,7 +405,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_edit_caption_voice" = "Sorry, you can't edit messages when you have an unsent voice message.";
 
 "lng_intro_about" = "Welcome to the official Telegram Desktop app.\nIt's fast and secure.";
-"lng_materialgram_intro_about" = "Thanks for installing!\nNew releases are available in @materialgram channel or on GitHub";
+"lng_materialgram_intro_about" = "Thanks for installing!\nNew releases are available on GitHub";
 "lng_start_msgs" = "Start Messaging";
 
 "lng_intro_next" = "Next";
@@ -1355,7 +1355,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_settings_faq" = "Telegram FAQ";
 "lng_settings_faq_subtitle" = "FAQ";
 "lng_settings_faq_link" = "https://telegram.org/faq#general-questions";
-"lng_materialgram_settings_channel" = "@materialgram";
 "lng_materialgram_settings_github" = "GitHub Releases";
 "lng_settings_features" = "Telegram Features";
 "lng_settings_credits" = "My Stars";
@@ -6114,9 +6113,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_about_version" = "version {version}";
 "lng_about_text1" = "Official free messaging app based on {api_link}\nfor speed and security.";
 "lng_about_text1_api" = "Telegram API";
-"lng_materialgram_about_text1" = "Feature list is available on {features_link}.";
-"lng_materialgram_about_github" = "GitHub";
-"lng_materialgram_about_text3" = "Made with ❤️ in 🇺🇦";
+"lng_materialgram_about_text1" = "A fork of {materialgram_link} by kukuruzka165.";
 "lng_about_text2" = "This software is licensed under {gpl_link} version 3.\nSource code is available on {github_link}.";
 "lng_about_text3" = "Visit the {faq_link} for more info.";
 "lng_about_text3_faq" = "Telegram FAQ";

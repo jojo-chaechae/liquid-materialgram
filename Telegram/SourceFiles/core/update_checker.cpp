@@ -86,6 +86,10 @@ constexpr auto kFlatpakPortalObjectPath = "/org/freedesktop/portal/Flatpak";
 constexpr auto kFlatpakUpdated = "/app/.updated"_cs;
 #endif // !Q_OS_WIN && !Q_OS_MACOS
 
+// Set to true once the feed at Local::readAutoupdatePrefix() serves
+// updates signed with the liquid-materialgram key.
+constexpr auto kUpdateFeedPublished = false;
+
 #ifdef TDESKTOP_DISABLE_AUTOUPDATE
 bool UpdaterIsDisabled = true;
 #else // TDESKTOP_DISABLE_AUTOUPDATE
@@ -1775,6 +1779,9 @@ void Updater::start(bool forceWait) {
 		|| _action != Action::Waiting
 		|| Test::SuppressUpdateChecks()) {
 		return;
+	} else if (!kUpdateFeedPublished) {
+		_failed.fire({});
+		return;
 	}
 
 	_retryTimer.cancel();
@@ -2349,12 +2356,7 @@ void UpdateApplication() {
 #elif defined OS_MAC_STORE // OS_WIN_STORE
 			return "https://itunes.apple.com/ae/app/telegram-desktop/id946399090";
 #else // OS_WIN_STORE || OS_MAC_STORE
-			if (KSandbox::isFlatpak()) {
-				return "https://flathub.org/apps/details/io.github.kukuruzka165.materialgram";
-			} else if (KSandbox::isSnap()) {
-				return "https://snapcraft.io/telegram-desktop";
-			}
-			return "https://github.com/kukuruzka165/materialgram/releases";
+			return "https://github.com/jojo-chaechae/liquid-materialgram/releases";
 #endif // OS_WIN_STORE || OS_MAC_STORE
 		}();
 		UrlClickHandler::Open(url);

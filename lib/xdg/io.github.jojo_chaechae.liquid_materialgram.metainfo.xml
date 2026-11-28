@@ -1,25 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component type="desktop">
-    <id>io.github.kukuruzka165.materialgram</id>
+    <id>io.github.jojo_chaechae.liquid_materialgram</id>
     <metadata_license>CC0-1.0</metadata_license>
     <project_license>GPL-3.0</project_license>
-    <name>materialgram</name>
-    <summary>Googlized Telegram</summary>
+    <name>liquid-materialgram</name>
+    <summary>materialgram with liquid glass</summary>
     <description>
-        <p>Telegram Desktop based messenger with Material Design and additional features</p>
+        <p>A fork of materialgram, the Telegram Desktop based messenger with Material Design, adding liquid glass effects and window transparency settings.</p>
     </description>
     <categories>
         <category>Network</category>
         <category>InstantMessaging</category>
     </categories>
-    <update_contact>kukuruzka165_at_gmail.com</update_contact>
-    <developer_name>kukuruzka165</developer_name>
-    <url type="homepage">https://github.com/kukuruzka165/materialgram</url>
-    <url type="bugtracker">https://github.com/kukuruzka165/materialgram/issues</url>
-    <url type="contribute">https://github.com/kukuruzka165/materialgram/raw/main/.github/CONTRIBUTING.md</url>
+    <developer_name>jojo-chaechae</developer_name>
+    <url type="homepage">https://github.com/jojo-chaechae/liquid-materialgram</url>
+    <url type="bugtracker">https://github.com/jojo-chaechae/liquid-materialgram/issues</url>
+    <url type="contribute">https://github.com/jojo-chaechae/liquid-materialgram/raw/main/.github/CONTRIBUTING.md</url>
     <screenshots>
       <screenshot type="default">
-	<image>https://github.com/kukuruzka165/materialgram/raw/main/docs/assets/preview.png</image>
+	<image>https://github.com/jojo-chaechae/liquid-materialgram/raw/main/docs/assets/preview.png</image>
       </screenshot>
     </screenshots>
     <keywords>
@@ -27,6 +26,7 @@
         <keyword>telegram</keyword>
 		<keyword>tdesktop</keyword>
 		<keyword>materialgram</keyword>
+		<keyword>liquid-materialgram</keyword>
         <keyword>messaging</keyword>
         <keyword>messenger</keyword>
         <keyword>chat</keyword>
@@ -72,10 +72,10 @@
         <content_attribute id="money-gambling">none</content_attribute>
         <content_attribute id="money-advertising">moderate</content_attribute>
     </content_rating>
-    <launchable type="desktop-id">io.github.kukuruzka165.materialgram.desktop</launchable>
+    <launchable type="desktop-id">io.github.jojo_chaechae.liquid_materialgram.desktop</launchable>
     <provides>
-        <binary>materialgram</binary>
-		<dbus type="session">io.github.kukuruzka165.materialgram</dbus>
+        <binary>liquid-materialgram</binary>
+		<dbus type="session">io.github.jojo_chaechae.liquid_materialgram</dbus>
         <mediatype>x-scheme-handler/tg</mediatype>
 		<mediatype>x-scheme-handler/tonsite</mediatype>
 		<mediatype>x-scheme-handler/ton</mediatype>

@@ -1109,7 +1109,7 @@ EOF
 ENV RUSTUP_HOME=/opt/rust/rustup
 ENV PATH=/opt/rust/cargo/bin:$PATH
 ENV CCACHE_DISABLE=true
-WORKDIR /usr/src/materialgram
+WORKDIR /usr/src/liquid-materialgram
 USER user
-VOLUME [ "/usr/src/materialgram" ]
-CMD [ "/usr/src/materialgram/Telegram/build/docker/centos_env/build.sh" ]
+VOLUME [ "/usr/src/liquid-materialgram" ]
+CMD [ "/usr/src/liquid-materialgram/Telegram/build/docker/centos_env/build.sh" ]

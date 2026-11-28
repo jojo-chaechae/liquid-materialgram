@@ -568,21 +568,11 @@ void BuildHelpSection(SectionBuilder &builder) {
 	}
 
 	builder.addButton({
-		.id = u"materialgram-channel"_q,
-		.title = tr::lng_materialgram_settings_channel(),
-		.icon = { &st::menuIconMaterialgram },
-		.onClick = [=] {
-			UrlClickHandler::Open("https://t.me/materialgram");
-		},
-		.keywords = { u"materialgram"_q, u"channel"_q },
-	});
-
-	builder.addButton({
 		.id = u"materialgram-releases"_q,
 		.title = tr::lng_materialgram_settings_github(),
 		.icon = { &st::menuIconGitHub },
 		.onClick = [=] {
-			UrlClickHandler::Open("https://github.com/kukuruzka165/materialgram/releases");
+			UrlClickHandler::Open("https://github.com/jojo-chaechae/liquid-materialgram/releases");
 		},
 		.keywords = { u"materialgram"_q, u"github"_q, u"releases"_q },
 	});

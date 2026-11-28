@@ -389,8 +389,8 @@ MainMenu::MainMenu(
 	parentResized();
 
 	_telegram->setMarkedText(tr::link(
-		u"materialgram"_q,
-		u"https://github.com/kukuruzka165/materialgram"_q));
+		u"liquid-materialgram"_q,
+		u"https://github.com/jojo-chaechae/liquid-materialgram"_q));
 	_telegram->setLinksTrusted();
 	// The canary version is too long for the "Version {version}" form.
 	_version->setMarkedText(

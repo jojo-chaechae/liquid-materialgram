@@ -1377,7 +1377,7 @@ bool Application::openInternalUrl(const QString &url, QVariant context) {
 }
 
 QString Application::changelogLink() const {
-	const auto base = u"https://github.com/kukuruzka165/materialgram/commits"_q;
+	const auto base = u"https://github.com/jojo-chaechae/liquid-materialgram/commits"_q;
 	return base;
 }
 

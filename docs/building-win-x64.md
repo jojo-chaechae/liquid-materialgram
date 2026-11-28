@@ -45,18 +45,18 @@ Run both `Clone source code and prepare libraries` and `Build the project` secti
 
 In the initialized terminal, go to ***BuildPath*** and run
 
-    git clone --recursive https://github.com/kukuruzka165/materialgram.git
-    materialgram\Telegram\build\prepare\win.bat
+    git clone --recursive https://github.com/jojo-chaechae/liquid-materialgram.git
+    liquid-materialgram\Telegram\build\prepare\win.bat
 
 ## Build the project
 
-Go to ***BuildPath*\\materialgram\\Telegram** and run (using [your **api_id** and **api_hash**](#obtain-your-api-credentials)):
+Go to ***BuildPath*\\liquid-materialgram\\Telegram** and run (using [your **api_id** and **api_hash**](#obtain-your-api-credentials)):
 
     configure.bat x64 -D TDESKTOP_API_ID=YOUR_API_ID -D TDESKTOP_API_HASH=YOUR_API_HASH
 
-* Open ***BuildPath*\\materialgram\\out\\Telegram.slnx** in Visual Studio 2026
+* Open ***BuildPath*\\liquid-materialgram\\out\\Telegram.slnx** in Visual Studio 2026
 * Select Telegram project and press Build > Build Telegram (Debug and Release configurations)
-* The result materialgram.exe will be located in **D:\TBuild\materialgram\out\Debug** (and **Release**)
+* The result liquid-materialgram.exe will be located in **D:\TBuild\liquid-materialgram\out\Debug** (and **Release**)
 
 ### Qt Visual Studio Tools
 

@@ -556,7 +556,7 @@ const QString &readAutoupdatePrefixRaw() {
 			return AutoupdatePrefix(value);
 		}
 	}
-	return AutoupdatePrefix("https://kukuruzka165.github.io/materialgram-updates");
+	return AutoupdatePrefix("https://jojo-chaechae.github.io/liquid-materialgram-updates");
 }
 
 void writeAutoupdatePrefix(const QString &prefix) {
