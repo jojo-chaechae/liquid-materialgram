@@ -7,21 +7,42 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/media/history_view_poll.h"
 
+#include "api/api_polls.h"
+#include "apiwrap.h"
+#include "base/qt/qt_key_modifiers.h"
+#include "base/crc32hash.h"
+#include "base/timer.h"
+#include "base/unixtime.h"
+#include "calls/calls_instance.h"
 #include "core/click_handler_types.h"
 #include "core/ui_integration.h" // TextContext
+#include "data/stickers/data_custom_emoji.h"
+#include "data/data_channel.h"
 #include "data/data_cloud_file.h"
+#include "data/data_document.h"
+#include "data/data_file_origin.h"
 #include "data/data_location.h"
-#include "lang/lang_keys.h"
-#include "lang/lang_tag.h"
+#include "data/data_media_types.h"
+#include "data/data_photo.h"
+#include "data/data_photo_media.h"
+#include "data/data_poll.h"
+#include "data/data_session.h"
+#include "data/data_user.h"
+#include "data/data_web_page.h"
+#include "history/admin_log/history_admin_log_item.h"
+#include "history/view/controls/history_view_webpage_processor.h"
+#include "history/view/media/menu/history_view_poll_menu.h"
+#include "history/view/media/history_view_location.h"
+#include "history/view/media/history_view_media_common.h"
+#include "history/view/media/history_view_web_page.h"
+#include "history/view/history_view_cursor_state.h"
+#include "history/view/history_view_group_call_bar.h"
+#include "history/view/history_view_message.h"
+#include "history/view/history_view_reaction_preview.h"
+#include "history/view/history_view_text_helper.h"
 #include "history/history.h"
 #include "history/history_item.h"
 #include "history/history_item_components.h"
-#include "history/view/history_view_message.h"
-#include "history/view/history_view_cursor_state.h"
-#include "history/view/history_view_reaction_preview.h"
-#include "history/view/history_view_text_helper.h"
-#include "history/view/media/menu/history_view_poll_menu.h"
-#include "calls/calls_instance.h"
 #include "ui/widgets/dropdown_menu.h"
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/chat/message_bubble.h"
@@ -41,41 +62,20 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/dynamic_thumbnails.h"
 #include "poll/poll_link_thumbnail.h"
 #include "poll/poll_media_upload.h"
-#include "history/view/media/history_view_location.h"
-#include "history/view/media/history_view_media_common.h"
-#include "history/view/history_view_group_call_bar.h"
-#include "data/data_media_types.h"
-#include "data/data_document.h"
-#include "data/data_channel.h"
-#include "data/data_photo.h"
-#include "data/data_photo_media.h"
-#include "data/data_file_origin.h"
-#include "data/data_poll.h"
-#include "data/data_user.h"
-#include "data/data_session.h"
-#include "data/data_web_page.h"
-#include "data/stickers/data_custom_emoji.h"
-#include "base/crc32hash.h"
-#include "base/unixtime.h"
-#include "base/timer.h"
-#include "base/qt/qt_key_modifiers.h"
+#include "lang/lang_keys.h"
+#include "lang/lang_tag.h"
 #include "main/main_app_config.h"
 #include "main/main_session.h"
-#include "apiwrap.h"
-#include "api/api_polls.h"
-#include "window/window_session_controller.h"
-#include "ui/layers/generic_box.h"
-#include "ui/wrap/padding_wrap.h"
-#include "ui/wrap/vertical_layout.h"
-#include "ui/widgets/labels.h"
-#include "history/view/controls/history_view_webpage_processor.h"
-#include "history/view/media/history_view_web_page.h"
-#include "history/admin_log/history_admin_log_item.h"
-#include "history/history.h"
-#include "ui/chat/chat_style.h"
 #include "ui/chat/chat_theme.h"
 #include "ui/effects/path_shift_gradient.h"
+#include "ui/layers/generic_box.h"
+#include "ui/text/text_utilities.h"
+#include "ui/widgets/labels.h"
+#include "ui/wrap/padding_wrap.h"
+#include "ui/wrap/vertical_layout.h"
 #include "window/themes/window_theme.h"
+#include "window/window_session_controller.h"
+
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
 #include "styles/style_chat_style.h"
@@ -959,12 +959,10 @@ QString Poll::Footer::linkButtonText() const {
 	const auto votedPublic = _owner->_voted
 		&& (_owner->_flags & PollData::Flag::PublicVotes);
 	return (_owner->showVotes() || votedPublic)
-		? ((_owner->_flags & PollData::Flag::PublicVotes)
-			? tr::lng_polls_view_votes(
-				tr::now,
-				lt_count,
-				_owner->_totalVotes)
-			: tr::lng_polls_view_results(tr::now))
+		? tr::lng_polls_view_votes(
+			tr::now,
+			lt_count,
+			_owner->_totalVotes)
 		: tr::lng_polls_submit_votes(tr::now);
 }
 
@@ -1416,8 +1414,8 @@ struct Poll::Header : public Poll::Part {
 		int right,
 		int top,
 		const PaintContext &context) const;
-	void showSolution() const;
-	void solutionToggled(
+	bool showSolution() const;
+	bool solutionToggled(
 		bool solutionShown,
 		anim::type animated = anim::type::normal) const;
 	[[nodiscard]] bool canShowSolution() const;
@@ -1822,9 +1820,7 @@ struct Poll::Options : public Poll::Part {
 	void checkSendingAnimation() const;
 	void unloadHeavyPart() override;
 
-	[[nodiscard]] int countAnswerContentWidth(
-		const Answer &answer,
-		int innerWidth) const;
+	[[nodiscard]] int countAnswerContentWidth(int innerWidth) const;
 	[[nodiscard]] int countVotesExtraHeight(
 		const Answer &answer,
 		int textWidth) const;
@@ -2011,9 +2007,7 @@ TextState Poll::Options::textState(
 				const auto aleft = left
 					+ st::historyPollAnswerPadding.left();
 				const auto atop = tshift + geometry.textTop;
-				const auto textWidth = countAnswerContentWidth(
-					answer,
-					innerWidth);
+				const auto textWidth = countAnswerContentWidth(innerWidth);
 				const auto textState = answer.text.getStateLeft(
 					point - QPoint(aleft, atop),
 					textWidth,
@@ -2219,16 +2213,16 @@ QSize Poll::countOptimalSize() {
 	auto maxWidth = st::msgFileMinWidth;
 	accumulate_max(maxWidth, paddings + _headerPart->_description.maxWidth());
 	accumulate_max(maxWidth, paddings + _headerPart->_question.maxWidth());
+	const auto anyMedia = _optionsPart->_anyAnswerHasMedia
+		? (PollAnswerMediaSize() + PollAnswerMediaSkip())
+		: 0;
 	for (const auto &answer : _optionsPart->_answers) {
-		const auto media = answer.thumbnail
-			? (PollAnswerMediaSize() + PollAnswerMediaSkip())
-			: 0;
 		accumulate_max(
 			maxWidth,
 			paddings
 			+ st::historyPollAnswerPadding.left()
 			+ answer.text.maxWidth()
-			+ media
+			+ anyMedia
 			+ st::historyPollAnswerPadding.right());
 	}
 
@@ -2397,13 +2391,11 @@ void Poll::setAddOptionActive(bool active) {
 	}
 }
 
-int Poll::Options::countAnswerContentWidth(
-		const Answer &answer,
-		int innerWidth) const {
+int Poll::Options::countAnswerContentWidth(int innerWidth) const {
 	const auto answerWidth = innerWidth
 		- st::historyPollAnswerPadding.left()
 		- st::historyPollAnswerPadding.right();
-	const auto mediaWidth = answer.thumbnail
+	const auto mediaWidth = _anyAnswerHasMedia
 		? (PollAnswerMediaSize() + PollAnswerMediaSkip())
 		: 0;
 	return std::max(1, answerWidth - mediaWidth);
@@ -2444,7 +2436,7 @@ auto Poll::Options::countAnswerGeometry(
 	int innerWidth) const
 -> AnswerGeometry {
 	const auto media = answer.thumbnail ? PollAnswerMediaSize() : 0;
-	const auto textWidth = countAnswerContentWidth(answer, innerWidth);
+	const auto textWidth = countAnswerContentWidth(innerWidth);
 	const auto &padding = answer.thumbnail
 		? st::historyPollAnswerPadding
 		: st::historyPollAnswerPaddingNoMedia;
@@ -2999,13 +2991,12 @@ void Poll::Options::checkQuizAnswered() {
 	}
 }
 
-void Poll::Header::showSolution() const {
-	if (!_owner->_poll->solution.text.isEmpty()) {
-		solutionToggled(true);
-	}
+bool Poll::Header::showSolution() const {
+	return !_owner->_poll->solution.text.isEmpty()
+		&& solutionToggled(true);
 }
 
-void Poll::Header::solutionToggled(
+bool Poll::Header::solutionToggled(
 		bool solutionShown,
 		anim::type animated) const {
 	_solutionShown = solutionShown;
@@ -3016,7 +3007,7 @@ void Poll::Header::solutionToggled(
 			_solutionButtonAnimation.stop();
 			_owner->repaint();
 		}
-		return;
+		return false;
 	}
 	_solutionButtonVisible = visible;
 	if (animated == anim::type::instant) {
@@ -3028,7 +3019,7 @@ void Poll::Header::solutionToggled(
 			visible ? 1. : 0.,
 			st::fadeWrapDuration);
 	}
-	_owner->history()->owner().requestViewResize(_owner->_parent);
+	return true;
 }
 
 void Poll::Header::updateRecentVoters() {
@@ -3128,6 +3119,7 @@ void Poll::Options::updateAnswers() {
 		});
 		return;
 	}
+	const auto has = _owner->hasHeavyPart();
 	_answers = ranges::views::all(options) | ranges::views::transform([&](
 			const QByteArray &option) {
 		auto result = Answer();
@@ -3165,6 +3157,10 @@ void Poll::Options::updateAnswers() {
 	});
 
 	resetAnswersAnimation();
+
+	if (has && !_owner->hasHeavyPart()) {
+		_owner->_parent->checkHeavyPart();
+	}
 }
 
 ClickHandlerPtr Poll::Options::createAnswerClickHandler(
@@ -3432,6 +3428,7 @@ void Poll::Options::updateAnswerVotes() {
 			gsl::make_span(PercentsStorage).subspan(0, count));
 	}
 
+	const auto has = _owner->hasHeavyPart();
 	for (auto &answer : _answers) {
 		const auto i = ranges::find(
 			_owner->_poll->answers,
@@ -3445,6 +3442,9 @@ void Poll::Options::updateAnswerVotes() {
 			PercentsStorage[index],
 			maxVotes,
 			showPercent);
+	}
+	if (has && !_owner->hasHeavyPart()) {
+		_owner->_parent->checkHeavyPart();
 	}
 }
 
@@ -3556,7 +3556,12 @@ void Poll::Header::paintShowSolution(
 	}
 	if (!_showSolutionLink) {
 		_showSolutionLink = std::make_shared<LambdaClickHandler>(
-			crl::guard(_owner, [=] { _owner->_headerPart->showSolution(); }));
+			crl::guard(_owner, [=] {
+				if (_owner->_headerPart->showSolution()) {
+					_owner->history()->owner().requestViewResize(
+						_owner->_parent);
+				}
+			}));
 	}
 	const auto stm = context.messageStyle();
 	const auto &icon = stm->historyQuizExplain;
@@ -3585,9 +3590,12 @@ void Poll::Header::paintSolutionBlock(
 	}
 	if (!_closeSolutionLink) {
 		_closeSolutionLink = std::make_shared<LambdaClickHandler>(
-			crl::guard(
-				_owner,
-				[=] { _owner->_headerPart->solutionToggled(false); }));
+			crl::guard(_owner, [=] {
+				if (_owner->_headerPart->solutionToggled(false)) {
+					_owner->history()->owner().requestViewResize(
+						_owner->_parent);
+				}
+			}));
 	}
 
 	const auto &qst = st::historyPagePreview;
@@ -3732,7 +3740,7 @@ void Poll::Options::paintAnswer(
 		- st::historyPollAnswerPadding.left()
 		- st::historyPollAnswerPadding.right();
 	const auto media = answer.thumbnail ? PollAnswerMediaSize() : 0;
-	const auto textWidth = countAnswerContentWidth(answer, width);
+	const auto textWidth = countAnswerContentWidth(width);
 	const auto textContentHeight = answer.text.countHeight(textWidth);
 	const auto multilineAnswer = (textContentHeight
 		> st::historyPollPercentFont->height);

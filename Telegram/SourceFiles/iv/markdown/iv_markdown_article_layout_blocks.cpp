@@ -6,13 +6,13 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "iv/markdown/iv_markdown_article_layout_blocks.h"
-#include "iv/markdown/iv_markdown_media_block.h"
+
 #include "iv/markdown/iv_markdown_article_text.h"
+#include "iv/markdown/iv_markdown_media_block.h"
 #include "iv/markdown/iv_markdown_prepare_links.h"
 #include "iv/markdown/iv_markdown_prepare_serialize.h"
-#include "spellcheck/spellcheck_highlight_syntax.h"
-
 #include "lang/lang_keys.h"
+#include "spellcheck/spellcheck_highlight_syntax.h"
 
 #include "styles/style_chat.h"
 #include "styles/style_iv.h"
@@ -43,8 +43,6 @@ constexpr auto kCodeTrailingGuard = 0x2060;
 constexpr auto kReadableTextColumns = 12;
 constexpr auto kReadableTextLineHeights = 4;
 constexpr auto kReadableCodeColumns = 16;
-
-thread_local const LayoutContext *CurrentLayoutContext = nullptr;
 
 [[nodiscard]] size_t CombineHash(size_t accumulator, size_t value) {
 	return (accumulator * 1315423911U) ^ value;
@@ -155,6 +153,18 @@ void SetPlainTextLeaf(
 	const QString &text,
 	int minResizeWidth,
 	bool rtl);
+
+template <typename Callback>
+void EnumerateCodeBlockDisplayChars(const QString &text, Callback &&callback) {
+	auto column = 0;
+	for (const auto ch : text) {
+		const auto width = (ch == QChar::Tabulation)
+			? (kCodeTabColumns - (column % kCodeTabColumns))
+			: 1;
+		callback(ch, width);
+		column = Ui::Text::IsNewline(ch) ? 0 : (column + width);
+	}
+}
 
 template <typename Builder, typename Consumer>
 auto WithCachedTextLeaf(
@@ -634,7 +644,9 @@ void PopulateCodeBlockLeaf(
 		false,
 		std::move(repaint),
 		std::move(repaintRect),
-		std::move(spoilerLinkFilter));
+		std::move(spoilerLinkFilter),
+		false,
+		true);
 	BindLinks(leaf, codeLinks);
 	if (syntaxHighlightProcessId) {
 		*syntaxHighlightProcessId = processId;
@@ -676,19 +688,6 @@ void ApplyMessageSkipBlock(not_null<LaidOutBlock*> block, QSize skip) {
 		leaf.updateSkipBlock(skip.width(), skip.height());
 		block->skipBlockLength = leaf.length() - length;
 	}
-}
-
-[[nodiscard]] int LeafCollapsedLineBottom(
-		const Ui::Text::String &leaf,
-		int width,
-		int lines) {
-	if (lines <= 0) {
-		return 0;
-	}
-	const auto geometry = leaf.countLinesGeometry(width);
-	return (lines < int(geometry.size()))
-		? geometry[lines - 1].bottom
-		: 0;
 }
 
 [[nodiscard]] QRect PaddedBand(
@@ -814,39 +813,7 @@ void ClearBlockGeometry(LaidOutBlock *block) {
 	if (!block) {
 		return;
 	}
-	block->outer = QRect();
-	block->headerRect = QRect();
-	block->bodyRect = QRect();
-	block->iconRect = QRect();
-	block->textRect = QRect();
-	block->labelRect = QRect();
-	block->subtitleRect = QRect();
-	block->actionRect = QRect();
-	block->markerRect = QRect();
-	block->contentRect = QRect();
-	block->collapseControlRect = QRect();
-	block->buttonRowControlRect = QRect();
-	block->formulaRect = QRect();
-	block->tableRect = QRect();
-	block->mediaRect = QRect();
-	block->thumbnailRect = QRect();
-	block->visibleFormulaRect = QRect();
-	block->scrollViewportRect = QRect();
-	block->scrollLogicalContentRect = QRect();
-	block->scrollScrollbarTrackRect = QRect();
-	block->scrollScrollbarThumbRect = QRect();
-	block->visibleTableRect = QRect();
-	block->tableScrollbarTrackRect = QRect();
-	block->tableScrollbarThumbRect = QRect();
-	block->visibleMediaRect = QRect();
-	block->markerCenter = QPoint();
-	block->logicalGeometry = {};
-	block->textWidth = 0;
-	block->labelWidth = 0;
-	block->subtitleWidth = 0;
-	block->actionWidth = 0;
-	block->markerWidth = 0;
-	block->firstLineBaseline = -1;
+	ResetBlockGeometryFields(block);
 	block->formulaAlign = style::al_left;
 	block->overflowed = false;
 	block->insideHorizontalScroll = false;
@@ -900,6 +867,42 @@ void FinishBlockGeometry(LaidOutBlock *block) {
 }
 
 } // namespace
+
+void ResetBlockGeometryFields(LaidOutBlock *block) {
+	block->outer = QRect();
+	block->headerRect = QRect();
+	block->bodyRect = QRect();
+	block->iconRect = QRect();
+	block->textRect = QRect();
+	block->labelRect = QRect();
+	block->subtitleRect = QRect();
+	block->actionRect = QRect();
+	block->markerRect = QRect();
+	block->contentRect = QRect();
+	block->collapseControlRect = QRect();
+	block->buttonRowControlRect = QRect();
+	block->formulaRect = QRect();
+	block->tableRect = QRect();
+	block->mediaRect = QRect();
+	block->thumbnailRect = QRect();
+	block->visibleFormulaRect = QRect();
+	block->scrollViewportRect = QRect();
+	block->scrollLogicalContentRect = QRect();
+	block->scrollScrollbarTrackRect = QRect();
+	block->scrollScrollbarThumbRect = QRect();
+	block->visibleTableRect = QRect();
+	block->tableScrollbarTrackRect = QRect();
+	block->tableScrollbarThumbRect = QRect();
+	block->visibleMediaRect = QRect();
+	block->markerCenter = QPoint();
+	block->logicalGeometry = {};
+	block->textWidth = 0;
+	block->labelWidth = 0;
+	block->subtitleWidth = 0;
+	block->actionWidth = 0;
+	block->markerWidth = 0;
+	block->firstLineBaseline = -1;
+}
 
 int TableBorder(
 		bool bordered,
@@ -1183,15 +1186,6 @@ size_t CachedTextLeafKeyHasher::operator()(
 	return result;
 }
 
-LayoutContextScope::LayoutContextScope(const LayoutContext &context)
-: _previous(CurrentLayoutContext) {
-	CurrentLayoutContext = &context;
-}
-
-LayoutContextScope::~LayoutContextScope() {
-	CurrentLayoutContext = _previous;
-}
-
 void FillMediaCaptionContent(
 		LaidOutBlock *block,
 		const PreparedBlock &prepared,
@@ -1255,58 +1249,38 @@ bool LayoutMediaCaptionGeometry(
 QString CodeBlockDisplayText(const QString &text) {
 	auto result = QString();
 	result.reserve(text.size());
-
-	auto column = 0;
-	for (const auto ch : text) {
-		if (ch == QChar::Tabulation) {
-			const auto count = kCodeTabColumns - (column % kCodeTabColumns);
-			for (auto i = 0; i != count; ++i) {
-				result.append(QChar::Space);
-			}
-			column += count;
-			continue;
+	EnumerateCodeBlockDisplayChars(text, [&](QChar ch, int width) {
+		if (ch != QChar::Tabulation) {
+			result.append(ch);
+			return;
 		}
-		result.append(ch);
-		if (Ui::Text::IsNewline(ch)) {
-			column = 0;
-		} else {
-			++column;
+		for (auto i = 0; i != width; ++i) {
+			result.append(QChar::Space);
 		}
-	}
+	});
 	if (result.isEmpty() || Ui::Text::IsTrimmed(result.back())) {
 		result.append(QChar(kCodeTrailingGuard));
 	}
 	return result;
 }
 
-TextWithEntities CodeBlockDisplayText(TextWithEntities text) {
-	auto result = TextWithEntities();
-	const auto sourceLength = int(text.text.size());
-	result.text.reserve(sourceLength);
-	result.entities.reserve(text.entities.size());
+std::vector<int> CodeBlockDisplayOffsets(const QString &text) {
+	auto result = std::vector<int>();
+	result.reserve(text.size() + 1);
+	auto position = 0;
+	EnumerateCodeBlockDisplayChars(text, [&](QChar, int width) {
+		result.push_back(position);
+		position += width;
+	});
+	result.push_back(position);
+	return result;
+}
 
-	auto offsets = std::vector<int>();
-	offsets.reserve(sourceLength + 1);
-	auto column = 0;
-	for (auto i = 0; i != sourceLength; ++i) {
-		offsets.push_back(result.text.size());
-		const auto ch = text.text[i];
-		if (ch == QChar::Tabulation) {
-			const auto count = kCodeTabColumns - (column % kCodeTabColumns);
-			for (auto j = 0; j != count; ++j) {
-				result.text.append(QChar::Space);
-			}
-			column += count;
-			continue;
-		}
-		result.text.append(ch);
-		if (Ui::Text::IsNewline(ch)) {
-			column = 0;
-		} else {
-			++column;
-		}
-	}
-	offsets.push_back(result.text.size());
+TextWithEntities CodeBlockDisplayText(TextWithEntities text) {
+	const auto sourceLength = int(text.text.size());
+	const auto offsets = CodeBlockDisplayOffsets(text.text);
+	auto result = tr::marked(CodeBlockDisplayText(text.text));
+	result.entities.reserve(text.entities.size());
 
 	for (const auto &entity : text.entities) {
 		const auto from = entity.offset();
@@ -1331,9 +1305,6 @@ TextWithEntities CodeBlockDisplayText(TextWithEntities text) {
 			displayFrom,
 			displayTill - displayFrom,
 			entity.data()));
-	}
-	if (result.text.isEmpty() || Ui::Text::IsTrimmed(result.text.back())) {
-		result.text.append(QChar(kCodeTrailingGuard));
 	}
 	return result;
 }
@@ -1465,14 +1436,23 @@ int ResolveEditableHeight(
 		: naturalHeight;
 }
 
+[[nodiscard]] int FirstLineBaseline(
+		const std::vector<Ui::Text::LineLayoutInfo> &lines,
+		const QRect &textRect,
+		const style::TextStyle &style) {
+	return textRect.y() + (lines.empty()
+		? TextLineBaseline(style)
+		: lines.front().baseline);
+}
+
 [[nodiscard]] int LeafFirstLineBaseline(
 		const Ui::Text::String &leaf,
 		const QRect &textRect,
 		const style::TextStyle &style) {
-	const auto lines = leaf.countLinesGeometry(textRect.width());
-	return textRect.y() + (lines.empty()
-		? TextLineBaseline(style)
-		: lines.front().baseline);
+	return FirstLineBaseline(
+		leaf.countLinesGeometry(textRect.width()),
+		textRect,
+		style);
 }
 
 QPoint BulletMarkerCenter(
@@ -1539,8 +1519,20 @@ int FlowBlockPreferredWidth(
 		InlineFormulaObjectCache *inlineFormulaObjects,
 		const std::shared_ptr<MediaRuntime> &mediaRuntime,
 		const style::Markdown &st,
-		LayoutContext context) {
+		LayoutContext context,
+		bool *empty) {
+	const auto measured = [&](
+			const Ui::Text::String &leaf,
+			Spellchecker::HighlightProcessId) {
+		if (empty) {
+			*empty = leaf.isEmpty();
+		}
+		return leaf.maxWidth();
+	};
 	if (IsAnchorOnlyBlock(prepared)) {
+		if (empty) {
+			*empty = true;
+		}
 		return 1;
 	}
 	const auto &textStyle = TextStyleFor(prepared, st);
@@ -1577,10 +1569,7 @@ int FlowBlockPreferredWidth(
 					context.repaintRect);
 				BindLinks(leaf, prepared.links);
 			},
-			[](const Ui::Text::String &leaf,
-					Spellchecker::HighlightProcessId) {
-				return leaf.maxWidth();
-			});
+			measured);
 	}
 	const auto &placeholderStyle = EditPlaceholderTextStyleFor(prepared, st);
 	const auto value = EditPlaceholderTextValue(
@@ -1606,10 +1595,7 @@ int FlowBlockPreferredWidth(
 				PlainTextMinResizeWidth(placeholderStyle),
 				context.rtl);
 		},
-		[](const Ui::Text::String &leaf,
-				Spellchecker::HighlightProcessId) {
-			return leaf.maxWidth();
-		});
+		measured);
 }
 
 int FlowBlockContentMinimumWidth(
@@ -3633,24 +3619,23 @@ LaidOutBlock LayoutGroupedMediaBlock(
 	const auto &displayLeaf = usePlaceholder
 		? block->placeholderLeaf
 		: block->leaf;
+	const auto lines = displayLeaf.countLinesGeometry(block->textWidth);
 	auto height = ResolveEditableHeight(
 		LeafHeight(displayLeaf, textStyle, block->textWidth),
 		context);
 	const auto clipped = prepared.quoteAuthor
 		? 0
-		: LeafCollapsedLineBottom(
-			displayLeaf,
-			block->textWidth,
-			context.collapsibleQuoteLines);
-	block->collapsedLinesExceeded = (clipped > 0);
-	if (clipped > 0 && context.collapsibleQuoteCollapsed) {
+		: ConsumeQuoteFoldLines(context.quoteFold, lines);
+	if (clipped > 0 && context.quoteFold->collapsed) {
 		height = std::min(height, clipped);
 	}
 	block->textRect = QRect(left, top, block->textWidth, height);
 	block->contentRect = QRect(left, top, visibleWidth, height);
 	block->overflowed = (block->textWidth > visibleWidth);
 	block->horizontalScrollMax = scrollOwner
-		? std::max(block->textWidth - visibleWidth, 0)
+		? std::max(
+			std::min(displayLeaf.maxWidth(), block->textWidth) - visibleWidth,
+			0)
 		: 0;
 	if (scrollOwner) {
 		block->scrollViewportRect = block->contentRect;
@@ -3671,8 +3656,8 @@ LaidOutBlock LayoutGroupedMediaBlock(
 			scrollOwner,
 			block->horizontalScrollMax,
 			st));
-	block->firstLineBaseline = LeafFirstLineBaseline(
-		displayLeaf,
+	block->firstLineBaseline = FirstLineBaseline(
+		lines,
 		block->textRect,
 		textStyle);
 	FinishBlockGeometry(block);
@@ -3721,7 +3706,9 @@ LaidOutBlock LayoutGroupedMediaBlock(
 		context);
 	block->overflowed = (block->textWidth > viewportWidth);
 	block->horizontalScrollMax = scrollOwner
-		? std::max(block->textWidth - viewportWidth, 0)
+		? std::max(
+			std::min(displayLeaf.maxWidth(), block->textWidth) - viewportWidth,
+			0)
 		: 0;
 	const auto outerHeight = padding.top()
 		+ height
