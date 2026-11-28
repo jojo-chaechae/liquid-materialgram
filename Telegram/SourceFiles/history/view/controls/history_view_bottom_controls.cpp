@@ -432,7 +432,7 @@ void BottomControls::refreshJoinChannelText() {
 		return;
 	}
 	if (const auto channel = _peer->asChannel()) {
-		_joinChannel->setText(Ui::Text::Upper(channel->isBroadcast()
+		_joinChannel->setText((channel->isBroadcast()
 			? tr::lng_profile_join_channel(tr::now)
 			: (channel->requestToJoin() && !channel->amCreator())
 			? tr::lng_profile_apply_to_join_group(tr::now)
@@ -445,7 +445,7 @@ void BottomControls::refreshJoinGroupText() {
 		return;
 	}
 	if (const auto channel = _peer->asChannel()) {
-		_joinGroup->setText(Ui::Text::Upper(channel->isBroadcast()
+		_joinGroup->setText((channel->isBroadcast()
 			? tr::lng_profile_join_channel(tr::now)
 			: (channel->requestToJoin() && !channel->amCreator())
 			? tr::lng_profile_apply_to_join_group(tr::now)
@@ -458,7 +458,7 @@ void BottomControls::refreshUnblockText() {
 	if (!_unblock) {
 		return;
 	}
-	_unblock->setText(Ui::Text::Upper((_peer->isUser()
+	_unblock->setText(((_peer->isUser()
 		&& _peer->asUser()->isBot()
 		&& !_peer->asUser()->isSupport())
 			? tr::lng_restart_button(tr::now)
@@ -469,7 +469,7 @@ void BottomControls::refreshMuteUnmuteText() {
 	if (!_muteUnmute) {
 		return;
 	}
-	_muteUnmute->setText(Ui::Text::Upper(_history->muted()
+	_muteUnmute->setText((_history->muted()
 		? tr::lng_channel_unmute(tr::now)
 		: tr::lng_channel_mute(tr::now)));
 }
