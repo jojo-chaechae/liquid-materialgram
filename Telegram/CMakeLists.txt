@@ -2727,6 +2727,8 @@ PRIVATE
     window/window_text_drop.cpp
     window/window_text_drop.h
     window/window_top_bar_wrap.h
+    window/window_transparency.cpp
+    window/window_transparency.h
     window/window_unlock_passcode_box.cpp
     window/window_unlock_passcode_box.h
     window/themes/window_theme.cpp

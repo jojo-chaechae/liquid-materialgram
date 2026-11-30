@@ -36,6 +36,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
 #include "window/window_slide_animation.h"
+#include "window/window_transparency.h"
 
 #include "styles/style_polls.h"
 
@@ -394,6 +395,11 @@ void SectionWidget::PaintBackground(
 		QSize fill,
 		QRect clip,
 		bool paused) {
+	const auto was = p.opacity();
+	const auto base = was * Transparency::WallpaperOpacity();
+	p.setOpacity(base);
+	const auto restoreOpacity = gsl::finally([&] { p.setOpacity(was); });
+
 	const auto &background = theme->background();
 	if (background.colorForFill) {
 		p.fillRect(clip, *background.colorForFill);
@@ -418,7 +424,7 @@ void SectionWidget::PaintBackground(
 			p.translate(center);
 			p.rotate(cache.giftRotation);
 			p.translate(-center);
-			p.setOpacity(0.5);
+			p.setOpacity(base * 0.5);
 			cache.gift->paint(p, {
 				.textColor = st::windowFg->c,
 				.size = QSize(size, size),
@@ -470,11 +476,11 @@ void SectionWidget::PaintBackground(
 		const auto fade = (state.shown < 1. && !gradient.isNull());
 		if (fade) {
 			paintCache(state.was);
-			p.setOpacity(state.shown);
+			p.setOpacity(base * state.shown);
 		}
 		paintCache(state.now);
 		if (fade) {
-			p.setOpacity(1.);
+			p.setOpacity(base);
 		}
 		return;
 	}

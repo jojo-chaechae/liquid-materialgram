@@ -59,6 +59,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/checkbox.h"
 #include "ui/widgets/color_editor.h"
+#include "ui/widgets/continuous_sliders.h"
 #include "ui/widgets/labels.h"
 #include "ui/wrap/slide_wrap.h"
 #include "ui/wrap/vertical_layout.h"
@@ -73,6 +74,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_adaptive.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
+#include "window/window_transparency.h"
 
 #include "styles/style_chat_helpers.h" // stickersRemove
 #include "styles/style_dialogs.h"
@@ -853,6 +855,111 @@ void BuildChatBackgroundSection(SectionBuilder &builder) {
 	});
 }
 
+[[nodiscard]] object_ptr<Ui::RpWidget> MakeWindowOpacitySlider(
+		not_null<Ui::VerticalLayout*> container) {
+	using namespace Window::Transparency;
+	auto result = MakeSliderWithLabel(
+		container,
+		st::settingsScale,
+		st::settingsScaleLabel,
+		st::normalFont->spacew * 2,
+		st::settingsScaleLabel.style.font->width(u"100%"_q),
+		true);
+	const auto slider = result.slider;
+	const auto label = result.label;
+	slider->setAccessibleName(tr::lng_liquid_transparency_opacity(tr::now));
+	const auto update = [=](int opacity, bool save) {
+		label->setText(QString::number(opacity) + '%');
+		auto state = Current();
+		state.opacity = opacity;
+		Apply(state, save);
+	};
+	label->setText(QString::number(Current().opacity) + '%');
+	slider->setPseudoDiscrete(
+		(kMaxOpacity - kMinOpacity) / kOpacityStep + 1,
+		[](int index) { return kMinOpacity + index * kOpacityStep; },
+		Current().opacity,
+		[=](int opacity) { update(opacity, false); },
+		[=](int opacity) { update(opacity, true); });
+	return std::move(result.widget);
+}
+
+void BuildWindowTransparencySection(SectionBuilder &builder) {
+	using namespace Window::Transparency;
+	if (!Supported()) {
+		return;
+	}
+	const auto keywords = QStringList{
+		u"transparency"_q,
+		u"transparent"_q,
+		u"opacity"_q,
+		u"blur"_q,
+		u"glass"_q,
+	};
+	const auto enabledValue = [] {
+		return Value() | rpl::map([](const State &state) {
+			return state.enabled;
+		}) | rpl::distinct_until_changed();
+	};
+
+	builder.addDivider();
+	builder.addSkip();
+	builder.addSubsectionTitle({
+		.id = u"chat/window-transparency"_q,
+		.title = tr::lng_liquid_transparency_title(),
+		.keywords = keywords,
+	});
+
+	const auto enabled = builder.addButton({
+		.id = u"chat/window-transparency-enable"_q,
+		.title = tr::lng_liquid_transparency_enable(),
+		.st = &st::settingsButtonNoIcon,
+		.toggled = rpl::single(Current().enabled),
+		.keywords = keywords,
+	});
+	if (enabled) {
+		enabled->toggledValue(
+		) | rpl::filter([](bool value) {
+			return (value != Current().enabled);
+		}) | rpl::on_next([](bool value) {
+			auto state = Current();
+			state.enabled = value;
+			Apply(state);
+		}, enabled->lifetime());
+	}
+
+	builder.addControl({
+		.factory = MakeWindowOpacitySlider,
+		.id = u"chat/window-transparency-opacity"_q,
+		.title = tr::lng_liquid_transparency_opacity(),
+		.margin = st::settingsBigScalePadding,
+		.shown = enabledValue(),
+		.keywords = keywords,
+	});
+
+	if (BlurSupported()) {
+		const auto blur = builder.addButton({
+			.id = u"chat/window-transparency-blur"_q,
+			.title = tr::lng_liquid_transparency_blur(),
+			.st = &st::settingsButtonNoIcon,
+			.toggled = rpl::single(Current().blur),
+			.keywords = keywords,
+			.shown = enabledValue(),
+		});
+		if (blur) {
+			blur->toggledValue(
+			) | rpl::filter([](bool value) {
+				return (value != Current().blur);
+			}) | rpl::on_next([](bool value) {
+				auto state = Current();
+				state.blur = value;
+				Apply(state);
+			}, blur->lifetime());
+		}
+	}
+	builder.addSkip();
+}
+
 void BuildChatListQuickActionSection(SectionBuilder &builder) {
 	const auto controller = builder.controller();
 
@@ -1228,6 +1335,7 @@ void BuildChatSectionContent(SectionBuilder &builder) {
 	BuildThemeSettingsSection(builder);
 	BuildCloudThemesSection(builder);
 	BuildChatBackgroundSection(builder);
+	BuildWindowTransparencySection(builder);
 	BuildChatListQuickActionSection(builder);
 	BuildStickersEmojiSection(builder);
 	BuildMessagesSection(builder);

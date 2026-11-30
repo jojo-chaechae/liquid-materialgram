@@ -16,6 +16,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "tgw/tgw_runtime.h"
 #include "window/notifications_manager.h"
 #include "window/window_controller.h"
+#include "window/window_transparency.h"
 #include "core/crash_reports.h"
 #include "core/crash_report_window.h"
 #include "core/application.h"
@@ -813,8 +814,13 @@ bool Sandbox::notify(QObject *receiver, QEvent *e) {
 		// WHY: stock widgets read the one main palette at paint, so a window
 		// with its own palette gets it swapped into the main palette's slots
 		// for exactly the duration of each of its widgets' paint events.
+		const auto widget = static_cast<QWidget*>(receiver);
 		const auto scope = style::main_palette::Override(
-			Ui::WindowPaletteFor(static_cast<QWidget*>(receiver)));
+			Ui::WindowPaletteFor(widget));
+		if (Window::Transparency::PaintsTranslucent(widget)) {
+			// WHY: opaque widgets are not cleared before paint, so translucent fills pile up.
+			widget->setAttribute(Qt::WA_OpaquePaintEvent, false);
+		}
 		return QApplication::notify(receiver, e);
 	}
 	return QApplication::notify(receiver, e);

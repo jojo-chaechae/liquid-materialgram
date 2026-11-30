@@ -138,6 +138,8 @@ void FiltersMenu::setup() {
 	) | rpl::on_next([=](QRect clip) {
 		auto p = QPainter(&_outer);
 		p.setPen(Qt::NoPen);
+		// WHY: a translucent fill must replace the pixels on repaint, not stack.
+		p.setCompositionMode(QPainter::CompositionMode_Source);
 		p.setBrush(st::windowFiltersButton.textBg);
 		p.drawRect(clip);
 	}, _outer.lifetime());

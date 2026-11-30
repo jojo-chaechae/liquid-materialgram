@@ -48,6 +48,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_saved_windows.h"
 #include "window/window_separate_id.h"
 #include "window/window_session_controller.h"
+#include "window/window_transparency.h"
 
 #include "styles/style_dialogs.h" // ChildSkip().x() for new child windows.
 #include "styles/style_window.h"
@@ -430,6 +431,8 @@ MainWindow::MainWindow(not_null<Controller*> controller)
 	) | rpl::on_next([=] {
 		updatePalette();
 	}, lifetime());
+
+	Transparency::Attach(this);
 
 	Core::App().unreadBadgeChanges(
 	) | rpl::on_next([=] {

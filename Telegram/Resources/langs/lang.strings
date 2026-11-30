@@ -813,6 +813,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_settings_bg_show_all" = "Show all themes";
 "lng_settings_bg_tile" = "Tile background";
 "lng_settings_adaptive_wide" = "Adaptive layout for wide screens";
+"lng_liquid_transparency_title" = "Window transparency";
+"lng_liquid_transparency_enable" = "Transparent window";
+"lng_liquid_transparency_opacity" = "Window opacity";
+"lng_liquid_transparency_blur" = "Blur behind the window";
 
 "lng_settings_section_call_settings" = "Call Settings";
 "lng_settings_call_camera" = "Camera";
